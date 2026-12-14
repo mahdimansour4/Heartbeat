@@ -160,8 +160,8 @@ docker compose --profile full up --build
 
 ## 9. Roadmap (build in this order)
 
-- [ ] **M1 — Skeleton:** project setup, Docker Compose, Flyway, GitHub OAuth login, orgs, CI pipeline.
-- [ ] **M2 — Monitors:** CRUD for HTTP monitors, validation, SSRF guard.
+- [x] **M1 — Skeleton:** project setup, Docker Compose, Flyway, GitHub OAuth login, orgs, CI pipeline.
+- [x] **M2 — Monitors:** CRUD for HTTP monitors, validation, SSRF guard.
 - [ ] **M3 — Checking:** scheduler + single-region checker, results in Timescale.
 - [ ] **M4 — Incidents:** quorum logic, multi-region checkers, incident timeline.
 - [ ] **M5 — Alerts:** email + Discord + Slack + webhook, retries, DLQ.

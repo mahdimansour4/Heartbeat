@@ -1,21 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test } from 'vitest'
 import App from './App'
+import { stubBackend } from './testBackend'
 
 const USER = { id: 'user-1', email: 'octocat@example.com' }
 const ACME = { id: 'org-1', name: 'Acme', slug: 'acme', plan: 'FREE', role: 'OWNER' }
-
-/** Answers fetches by "METHOD path"; anything unexpected fails like an unreachable server. */
-function stubBackend(routes: Record<string, { status?: number; body?: unknown }>) {
-  const fetchStub = vi.fn(async (path: string, init?: RequestInit) => {
-    const route = routes[`${init?.method ?? 'GET'} ${path}`]
-    if (!route) throw new TypeError('Failed to fetch')
-    const { status = 200, body } = route
-    return new Response(body === undefined ? null : JSON.stringify(body), { status })
-  })
-  vi.stubGlobal('fetch', fetchStub)
-  return fetchStub
-}
 
 function createOrganization(name: string, slug: string) {
   fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: name } })

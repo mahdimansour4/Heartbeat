@@ -32,6 +32,10 @@ class Membership {
 		this.createdAt = createdAt;
 	}
 
+	Role getRole() {
+		return role;
+	}
+
 	@Embeddable
 	record Id(UUID orgId, UUID userId) implements Serializable {
 	}
