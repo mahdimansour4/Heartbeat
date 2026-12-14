@@ -18,19 +18,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class CheckResultService {
 
-	/** Lets TimescaleDB skip every older chunk instead of searching all of history for long-paused monitors. */
-	private static final Duration LOOKBACK = Duration.ofDays(1);
+	/** Three rounds at the longest interval. Regions that stopped reporting disappear rather than look healthy. */
+	private static final Duration LOOKBACK = Duration.ofMinutes(15);
 
-	/** One short index scan per monitor, rather than reading a day of results to keep the newest of each. */
+	/** One short index scan per monitor, limited to the newest TimescaleDB chunks by the time condition. */
 	private static final String LATEST = """
-			SELECT r.monitor_id, r.time, r.success, r.status_code, r.response_time_ms, r.error
+			SELECT r.monitor_id, r.region, r.time, r.success, r.status_code, r.response_time_ms, r.error
 			FROM unnest(:monitorIds) AS m (id)
 			CROSS JOIN LATERAL (
-			    SELECT * FROM check_results
+			    SELECT DISTINCT ON (region) * FROM check_results
 			    WHERE monitor_id = m.id AND time > :since
-			    ORDER BY time DESC
-			    LIMIT 1
+			    ORDER BY region, time DESC
 			) r
+			ORDER BY r.monitor_id, r.region
 			""";
 
 	private final JdbcClient jdbc;
@@ -56,8 +56,9 @@ class CheckResultService {
 			.param("monitorIds", monitorIds.toArray(UUID[]::new))
 			.param("since", clock.instant().minus(LOOKBACK).atOffset(ZoneOffset.UTC))
 			.query((row, index) -> new LatestCheckResult(row.getObject("monitor_id", UUID.class),
-					row.getObject("time", OffsetDateTime.class).toInstant(), row.getBoolean("success"),
-					row.getObject("status_code", Integer.class), row.getObject("response_time_ms", Integer.class),
+					row.getString("region"), row.getObject("time", OffsetDateTime.class).toInstant(),
+					row.getBoolean("success"), row.getObject("status_code", Integer.class),
+					row.getObject("response_time_ms", Integer.class),
 					row.getString("error")))
 			.list();
 	}

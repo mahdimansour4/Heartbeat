@@ -8,6 +8,7 @@ import com.heartbeat.scheduler.api.CheckRequested;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  * needed, and whatever does not fit stays in the queue for other instances.
  */
 @Component
+@ConditionalOnBooleanProperty("heartbeat.checker.enabled")
 class CheckRequestListener {
 
 	private static final Executor VIRTUAL_THREADS = task -> Thread.ofVirtual().name("check").start(task);

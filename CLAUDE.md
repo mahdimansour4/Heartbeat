@@ -163,7 +163,7 @@ docker compose --profile full up --build
 - [x] **M1 — Skeleton:** project setup, Docker Compose, Flyway, GitHub OAuth login, orgs, CI pipeline.
 - [x] **M2 — Monitors:** CRUD for HTTP monitors, validation, SSRF guard.
 - [x] **M3 — Checking:** scheduler + single-region checker, results in Timescale.
-- [ ] **M4 — Incidents:** quorum logic, multi-region checkers, incident timeline.
+- [x] **M4 — Incidents:** quorum logic, multi-region checkers, incident timeline.
 - [ ] **M5 — Alerts:** email + Discord + Slack + webhook, retries, DLQ.
 - [ ] **M6 — Status pages:** public page, uptime %, response-time charts.
 - [ ] **M7 — Public API:** API keys, OpenAPI docs, rate limiting.

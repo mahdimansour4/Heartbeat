@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError, type User } from './api'
 import { ErrorMessage } from './form'
+import { IncidentsPage } from './IncidentsPage'
 import { Layout } from './Layout'
 import { LoginPage } from './LoginPage'
 import { MonitorsPage } from './MonitorsPage'
 import { OrganizationsPage } from './OrganizationsPage'
-import { useOrganizationId } from './useRoute'
+import { useRoute } from './useRoute'
 
 type Session = { state: 'loading' } | { state: 'anonymous' } | { state: 'unavailable' } | { state: 'ready'; user: User }
 
 export default function App() {
   const [session, setSession] = useState<Session>({ state: 'loading' })
   const [logoutError, setLogoutError] = useState<string>()
-  const organizationId = useOrganizationId()
+  const route = useRoute()
 
   useEffect(() => {
     api.me().then(
@@ -41,10 +42,12 @@ export default function App() {
       return (
         <Layout user={session.user} onLogOut={logOut}>
           {logoutError && <ErrorMessage>{logoutError}</ErrorMessage>}
-          {organizationId ? (
-            <MonitorsPage key={organizationId} organizationId={organizationId} />
-          ) : (
-            <OrganizationsPage />
+          {route.page === 'organizations' && <OrganizationsPage />}
+          {route.page === 'monitors' && (
+            <MonitorsPage key={route.organizationId} organizationId={route.organizationId} />
+          )}
+          {route.page === 'incidents' && (
+            <IncidentsPage key={route.organizationId} organizationId={route.organizationId} />
           )}
         </Layout>
       )

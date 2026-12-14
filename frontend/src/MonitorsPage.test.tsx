@@ -22,6 +22,7 @@ function renderMonitors(monitors: unknown[], extraRoutes = {}, role = 'OWNER') {
     'GET /api/v1/orgs/org-1': { body: { ...ORG, role } },
     [`GET ${MONITORS}`]: { body: monitors },
     'GET /api/v1/orgs/org-1/latest-check-results': { body: [] },
+    'GET /api/v1/orgs/org-1/incidents?open=true': { body: [] },
     ...extraRoutes,
   })
   render(<App />)
@@ -99,22 +100,31 @@ test('monitors_unknownOrganization_showsTheError', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('Organization not found')
 })
 
-test('monitorStatus_latestResults_showUpDownAndWaiting', async () => {
-  const result = { time: '2030-01-01T12:00:00Z', statusCode: null, responseTimeMs: null, error: null }
-  renderMonitors([SITE, { ...SITE, id: 'mon-2', name: 'Shop' }, { ...SITE, id: 'mon-3', name: 'Blog' }], {
+test('monitorStatus_regionsDisagree_isNotCalledDown', async () => {
+  const result = { monitorId: 'mon-1', time: '2030-01-01T12:00:00Z', statusCode: null, responseTimeMs: null, error: null }
+  renderMonitors([SITE], {
     'GET /api/v1/orgs/org-1/latest-check-results': {
       body: [
-        { ...result, monitorId: 'mon-1', success: true, statusCode: 200, responseTimeMs: 42 },
-        { ...result, monitorId: 'mon-2', success: false, error: 'Connection failed' },
+        { ...result, region: 'eu-west', success: true, statusCode: 200, responseTimeMs: 42 },
+        { ...result, region: 'us-east', success: false, error: 'Connection failed' },
       ],
     },
   })
 
-  expect(await screen.findByText('Up')).toBeTruthy()
-  expect(screen.getByText(/42 ms/)).toBeTruthy()
-  expect(screen.getByText('Down')).toBeTruthy()
-  expect(screen.getByText(/Connection failed/)).toBeTruthy()
-  expect(screen.getByText('Waiting for a result')).toBeTruthy()
+  expect(await screen.findByText('Failing in 1 of 2 regions')).toBeTruthy()
+  expect(screen.getByText(/eu-west: 42 ms/)).toBeTruthy()
+  expect(screen.getByText(/us-east: Connection failed/)).toBeTruthy()
+  expect(screen.queryByText('Down')).toBeNull()
+})
+
+test('monitorStatus_openIncident_isDown', async () => {
+  renderMonitors([SITE], {
+    'GET /api/v1/orgs/org-1/incidents?open=true': {
+      body: [{ id: 'inc-1', monitorId: 'mon-1', startedAt: '2030-01-01T12:00:00Z', resolvedAt: null, cause: 'x' }],
+    },
+  })
+
+  expect(await screen.findByText('Down')).toBeTruthy()
 })
 
 test('monitorStatus_whilePageIsOpen_keepsRefreshing', async () => {

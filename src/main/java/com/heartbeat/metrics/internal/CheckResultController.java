@@ -18,7 +18,7 @@ class CheckResultController {
 		this.results = results;
 	}
 
-	/** The newest result of each monitor. Monitors without a recent one are left out. */
+	/** The newest result of each monitor from each region. Monitors without a recent one are left out. */
 	@GetMapping("/api/v1/orgs/{orgId}/latest-check-results")
 	List<LatestCheckResult> latest(@PathVariable UUID orgId, @CurrentUserId UUID userId) {
 		return results.latest(orgId, userId);

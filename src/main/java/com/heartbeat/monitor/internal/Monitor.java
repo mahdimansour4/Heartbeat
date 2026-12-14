@@ -40,17 +40,27 @@ class Monitor {
 
 	private Instant nextCheckAt;
 
+	private Instant settingsChangedAt;
+
 	protected Monitor() {
 	}
 
 	Monitor(UUID orgId, MonitorSettings settings, Instant createdAt) {
 		this.orgId = orgId;
 		this.createdAt = createdAt;
+		this.settingsChangedAt = createdAt;
 		apply(settings, createdAt);
 	}
 
-	/** New settings are checked right away, so users see whether they work without waiting for an interval. */
-	final void apply(MonitorSettings settings, Instant now) {
+	/**
+	 * New settings are checked right away, so users see whether they work without waiting for an interval.
+	 * @return whether results of earlier checks stop applying
+	 */
+	final boolean apply(MonitorSettings settings, Instant now) {
+		boolean checkChanges = id != null && !getSettings().checksTheSameAs(settings);
+		if (checkChanges) {
+			this.settingsChangedAt = now;
+		}
 		this.nextCheckAt = now;
 		this.name = settings.name();
 		this.type = settings.type();
@@ -59,6 +69,7 @@ class Monitor {
 		this.timeoutMs = settings.timeoutMs();
 		this.expectedStatus = settings.expectedStatus();
 		this.enabled = settings.enabled();
+		return checkChanges;
 	}
 
 	UUID getId() {

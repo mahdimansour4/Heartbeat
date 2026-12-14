@@ -1,6 +1,46 @@
 # Local development only. Ports bind to 127.0.0.1 so the default passwords are never reachable from the network.
 name: heartbeat
 
+x-heartbeat-environment: &heartbeat-environment
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  POSTGRES_USER: ${POSTGRES_USER:-heartbeat}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-heartbeat}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBITMQ_USER:-heartbeat}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-heartbeat}
+  HEARTBEAT_JWT_SECRET: ${HEARTBEAT_JWT_SECRET:-}
+
+x-heartbeat: &heartbeat
+  image: heartbeat
+  build: .
+  profiles: [full]
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+  healthcheck:
+    # The Java image has neither curl nor wget
+    test:
+      - CMD
+      - bash
+      - -c
+      - exec 3<>/dev/tcp/localhost/8081 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"status\":\"UP\"" <&3
+    interval: 5s
+    timeout: 3s
+    retries: 30
+
+# Checkers only run checks. They wait for the backend, which migrates the database.
+x-checker-environment: &checker-environment
+  <<: *heartbeat-environment
+  HEARTBEAT_SCHEDULER_ENABLED: "false"
+  HEARTBEAT_INCIDENT_ENABLED: "false"
+
+x-checker: &checker
+  <<: *heartbeat
+  depends_on:
+    backend: { condition: service_healthy }
+
 services:
   postgres:
     image: timescale/timescaledb:2.32.3-pg18
@@ -65,6 +105,37 @@ services:
       interval: 10s
       timeout: 3s
       retries: 15
+
+  # The full profile runs Heartbeat itself: one backend plus a checker for each region.
+  #   docker compose --profile full up --build
+  # Stop a backend running outside Docker first, because it uses the same ports.
+  backend:
+    <<: *heartbeat
+    ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
+    environment:
+      <<: *heartbeat-environment
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-not-configured}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-not-configured}
+      HEARTBEAT_CHECKER_ENABLED: "false"
+      HEARTBEAT_QUORUM: 2
+
+  checker-eu-west:
+    <<: *checker
+    environment:
+      <<: *checker-environment
+      HEARTBEAT_REGION: eu-west
+
+  checker-us-east:
+    <<: *checker
+    environment:
+      <<: *checker-environment
+      HEARTBEAT_REGION: us-east
+
+  checker-ap-south:
+    <<: *checker
+    environment:
+      <<: *checker-environment
+      HEARTBEAT_REGION: ap-south
 
 volumes:
   postgres-data:

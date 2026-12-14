@@ -5,8 +5,12 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-/** Keeps the open organization in the URL (#/orgs/{id}), so reload and the back button work without a router. */
-export function useOrganizationId(): string | undefined {
+export type Route = { page: 'organizations' } | { page: 'monitors' | 'incidents'; organizationId: string }
+
+/** Keeps the open page in the URL (#/orgs/{id}/incidents), so reload and the back button work without a router. */
+export function useRoute(): Route {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash)
-  return hash.match(/^#\/orgs\/([0-9a-z-]+)$/i)?.[1]
+  const match = hash.match(/^#\/orgs\/([0-9a-z-]+)(\/incidents)?$/i)
+  if (!match) return { page: 'organizations' }
+  return { page: match[2] ? 'incidents' : 'monitors', organizationId: match[1] }
 }
