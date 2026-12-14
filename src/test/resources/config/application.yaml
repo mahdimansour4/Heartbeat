@@ -4,6 +4,8 @@ heartbeat:
     # Random per test context, so no key is committed. 64 hex characters are also valid Base64 (48 bytes).
     jwt-secret: ${random.value}${random.value}
     frontend-url: http://frontend.test
+  scheduler:
+    enabled: false # tests that want checks to run turn it on
 management:
   server:
     port: 0

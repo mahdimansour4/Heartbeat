@@ -25,6 +25,15 @@ export interface Monitor extends MonitorSettings {
   id: string
 }
 
+export interface CheckResult {
+  monitorId: string
+  time: string
+  success: boolean
+  statusCode: number | null
+  responseTimeMs: number | null
+  error: string | null
+}
+
 /** An RFC 7807 problem returned by the backend. */
 export class ApiError extends Error {
   readonly status: number
@@ -64,6 +73,7 @@ export const api = {
   createOrganization: (name: string, slug: string) => request<Organization>('/orgs', 'POST', { name, slug }),
   organization: (orgId: string) => request<Organization>(`/orgs/${orgId}`),
   monitors: (orgId: string) => request<Monitor[]>(`/orgs/${orgId}/monitors`),
+  latestResults: (orgId: string) => request<CheckResult[]>(`/orgs/${orgId}/latest-check-results`),
   createMonitor: (orgId: string, settings: MonitorSettings) =>
     request<Monitor>(`/orgs/${orgId}/monitors`, 'POST', settings),
   updateMonitor: (orgId: string, id: string, settings: MonitorSettings) =>

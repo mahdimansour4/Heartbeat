@@ -48,7 +48,7 @@ class MonitorService {
 		validator.validate(settings);
 		return transaction.execute(status -> {
 			Monitor monitor = find(orgId, monitorId);
-			monitor.apply(settings);
+			monitor.apply(settings, clock.instant());
 			return monitor;
 		});
 	}

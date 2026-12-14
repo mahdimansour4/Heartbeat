@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { api, type Monitor, type MonitorSettings, type Organization } from './api'
+import { api, type CheckResult, type Monitor, type MonitorSettings, type Organization } from './api'
 import { ErrorMessage, primaryButtonClass } from './form'
 import { MonitorForm } from './MonitorForm'
+import { MonitorStatus } from './MonitorStatus'
+import { useLatestResults } from './useLatestResults'
 
 interface Loaded {
   organization: Organization
@@ -12,6 +14,7 @@ export function MonitorsPage({ organizationId }: { organizationId: string }) {
   const [loaded, setLoaded] = useState<Loaded>()
   const [editing, setEditing] = useState<'new' | Monitor['id']>()
   const [error, setError] = useState<string>()
+  const results = useLatestResults(organizationId)
 
   useEffect(() => {
     Promise.all([api.organization(organizationId), api.monitors(organizationId)]).then(
@@ -83,6 +86,7 @@ export function MonitorsPage({ organizationId }: { organizationId: string }) {
                 ) : (
                   <MonitorRow
                     monitor={monitor}
+                    result={results.get(monitor.id)}
                     canEdit={canEdit}
                     onEdit={() => setEditing(monitor.id)}
                     onDelete={() => remove(monitor)}
@@ -99,20 +103,19 @@ export function MonitorsPage({ organizationId }: { organizationId: string }) {
 
 interface RowProps {
   monitor: Monitor
+  result: CheckResult | undefined
   canEdit: boolean
   onEdit: () => void
   onDelete: () => void
 }
 
-function MonitorRow({ monitor, canEdit, onEdit, onDelete }: RowProps) {
+function MonitorRow({ monitor, result, canEdit, onEdit, onDelete }: RowProps) {
   return (
     <div className="flex items-center justify-between gap-4 rounded-md border border-slate-200 bg-white px-4 py-3">
       <div className="min-w-0">
-        <p className="font-medium">
-          {monitor.name}
-          {!monitor.enabled && <span className="ml-2 text-sm font-normal text-slate-500">Paused</span>}
-        </p>
+        <p className="font-medium">{monitor.name}</p>
         <p className="truncate text-sm text-slate-500">{monitor.target}</p>
+        <MonitorStatus monitor={monitor} result={result} />
       </div>
       {canEdit && (
         <div className="flex shrink-0 gap-3 text-sm">

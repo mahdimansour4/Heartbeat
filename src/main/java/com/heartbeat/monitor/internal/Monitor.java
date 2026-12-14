@@ -38,16 +38,20 @@ class Monitor {
 
 	private Instant createdAt;
 
+	private Instant nextCheckAt;
+
 	protected Monitor() {
 	}
 
 	Monitor(UUID orgId, MonitorSettings settings, Instant createdAt) {
 		this.orgId = orgId;
 		this.createdAt = createdAt;
-		apply(settings);
+		apply(settings, createdAt);
 	}
 
-	final void apply(MonitorSettings settings) {
+	/** New settings are checked right away, so users see whether they work without waiting for an interval. */
+	final void apply(MonitorSettings settings, Instant now) {
+		this.nextCheckAt = now;
 		this.name = settings.name();
 		this.type = settings.type();
 		this.target = settings.target();
