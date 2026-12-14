@@ -164,6 +164,7 @@ docker compose --profile full up --build
 - [x] **M2 — Monitors:** CRUD for HTTP monitors, validation, SSRF guard.
 - [x] **M3 — Checking:** scheduler + single-region checker, results in Timescale.
 - [x] **M4 — Incidents:** quorum logic, multi-region checkers, incident timeline.
+  - TODO: let each monitor choose its regions. For now every region checks every monitor.
 - [ ] **M5 — Alerts:** email + Discord + Slack + webhook, retries, DLQ.
 - [ ] **M6 — Status pages:** public page, uptime %, response-time charts.
 - [ ] **M7 — Public API:** API keys, OpenAPI docs, rate limiting.
