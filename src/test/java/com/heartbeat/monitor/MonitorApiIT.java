@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.heartbeat.TestcontainersConfiguration;
+import com.heartbeat.monitor.api.MonitorReconfigured;
 import com.heartbeat.shared.net.HostResolver;
 import com.jayway.jsonpath.JsonPath;
 
@@ -36,6 +37,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.ApplicationModuleTest.BootstrapMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -45,6 +48,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ApplicationModuleTest(mode = BootstrapMode.DIRECT_DEPENDENCIES)
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@RecordApplicationEvents
 class MonitorApiIT {
 
 	private static final AtomicLong GITHUB_IDS = new AtomicLong(1);
@@ -52,6 +56,9 @@ class MonitorApiIT {
 	private final MockMvc mvc;
 
 	private final JdbcClient jdbc;
+
+	@Autowired
+	private ApplicationEvents events;
 
 	@MockitoBean
 	private HostResolver resolver;
@@ -110,6 +117,19 @@ class MonitorApiIT {
 
 		as(owner, get("/api/v1/orgs/{org}/monitors/{id}", org, id)).andExpect(jsonPath("$.name").value("Renamed"))
 			.andExpect(jsonPath("$.enabled").value(false));
+	}
+
+	@Test
+	void update_onlyWhatIsChecked_countsAsReconfigured() throws Exception {
+		String id = createdId();
+		MockHttpServletRequestBuilder rename = put("/api/v1/orgs/{org}/monitors/{id}", org, id);
+		as(owner, rename, Map.of("name", "Renamed", "intervalSeconds", 30)).andExpect(status().isOk());
+		assertThat(events.stream(MonitorReconfigured.class)).isEmpty();
+
+		MockHttpServletRequestBuilder pause = put("/api/v1/orgs/{org}/monitors/{id}", org, id);
+		as(owner, pause, Map.of("enabled", false)).andExpect(status().isOk());
+		assertThat(events.stream(MonitorReconfigured.class))
+			.containsExactly(new MonitorReconfigured(UUID.fromString(id), false));
 	}
 
 	@Test

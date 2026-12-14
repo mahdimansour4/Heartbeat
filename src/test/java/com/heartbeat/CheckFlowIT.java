@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.convention.TestBean;
 
-/** Follows checks through every module: scheduler, RabbitMQ, checker, RabbitMQ again and TimescaleDB. */
+/** Follows checks through every module: scheduler, RabbitMQ, checker, RabbitMQ again, TimescaleDB and incidents. */
 @SpringBootTest(properties = "heartbeat.scheduler.enabled=true")
 @Import({ TestcontainersConfiguration.class, RabbitContainerConfiguration.class })
 class CheckFlowIT {
@@ -85,6 +85,18 @@ class CheckFlowIT {
 				.satisfies(result -> assertThat(result).containsEntry("success", false)
 					.containsEntry("error", "Expected status 200 but got 503"));
 		});
+	}
+
+	@Test
+	void failingMonitor_opensAnIncident() {
+		SITE.stubFor(get("/broken").willReturn(serviceUnavailable()));
+		UUID broken = dueMonitor("/broken");
+
+		await().atMost(PATIENCE)
+			.untilAsserted(() -> assertThat(jdbc.sql("SELECT cause FROM incidents WHERE monitor_id = :id")
+				.param("id", broken)
+				.query(String.class)
+				.list()).containsExactly("Expected status 200 but got 503"));
 	}
 
 	@Test

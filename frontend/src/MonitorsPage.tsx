@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api, type CheckResult, type Monitor, type MonitorSettings, type Organization } from './api'
 import { ErrorMessage, primaryButtonClass } from './form'
 import { MonitorForm } from './MonitorForm'
 import { MonitorStatus } from './MonitorStatus'
-import { useLatestResults } from './useLatestResults'
+import { OrganizationNav } from './OrganizationNav'
+import { usePolling } from './usePolling'
 
 interface Loaded {
   organization: Organization
@@ -14,7 +15,15 @@ export function MonitorsPage({ organizationId }: { organizationId: string }) {
   const [loaded, setLoaded] = useState<Loaded>()
   const [editing, setEditing] = useState<'new' | Monitor['id']>()
   const [error, setError] = useState<string>()
-  const results = useLatestResults(organizationId)
+  const { data: status } = usePolling(
+    useCallback(async () => {
+      const [results, incidents] = await Promise.all([
+        api.latestResults(organizationId),
+        api.openIncidents(organizationId),
+      ])
+      return { results, downMonitors: new Set(incidents.map((incident) => incident.monitorId)) }
+    }, [organizationId]),
+  )
 
   useEffect(() => {
     Promise.all([api.organization(organizationId), api.monitors(organizationId)]).then(
@@ -52,9 +61,7 @@ export function MonitorsPage({ organizationId }: { organizationId: string }) {
 
   return (
     <>
-      <a href="#/" className="text-sm underline">
-        All organizations
-      </a>
+      <OrganizationNav organizationId={organizationId} current="monitors" />
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {loaded && (
         <>
@@ -86,7 +93,8 @@ export function MonitorsPage({ organizationId }: { organizationId: string }) {
                 ) : (
                   <MonitorRow
                     monitor={monitor}
-                    result={results.get(monitor.id)}
+                    results={status?.results.filter((result) => result.monitorId === monitor.id) ?? []}
+                    hasOpenIncident={status?.downMonitors.has(monitor.id) ?? false}
                     canEdit={canEdit}
                     onEdit={() => setEditing(monitor.id)}
                     onDelete={() => remove(monitor)}
@@ -103,19 +111,20 @@ export function MonitorsPage({ organizationId }: { organizationId: string }) {
 
 interface RowProps {
   monitor: Monitor
-  result: CheckResult | undefined
+  results: CheckResult[]
+  hasOpenIncident: boolean
   canEdit: boolean
   onEdit: () => void
   onDelete: () => void
 }
 
-function MonitorRow({ monitor, result, canEdit, onEdit, onDelete }: RowProps) {
+function MonitorRow({ monitor, results, hasOpenIncident, canEdit, onEdit, onDelete }: RowProps) {
   return (
     <div className="flex items-center justify-between gap-4 rounded-md border border-slate-200 bg-white px-4 py-3">
       <div className="min-w-0">
         <p className="font-medium">{monitor.name}</p>
         <p className="truncate text-sm text-slate-500">{monitor.target}</p>
-        <MonitorStatus monitor={monitor} result={result} />
+        <MonitorStatus monitor={monitor} results={results} hasOpenIncident={hasOpenIncident} />
       </div>
       {canEdit && (
         <div className="flex shrink-0 gap-3 text-sm">

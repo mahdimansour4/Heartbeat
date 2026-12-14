@@ -1,0 +1,6 @@
+# Only what the build needs. In particular, .env must never end up in an image.
+*
+!.mvn
+!mvnw
+!pom.xml
+!src

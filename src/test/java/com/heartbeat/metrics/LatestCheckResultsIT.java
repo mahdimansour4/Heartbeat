@@ -1,5 +1,6 @@
 package com.heartbeat.metrics;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -57,6 +58,17 @@ class LatestCheckResultsIT {
 	}
 
 	@Test
+	void latest_severalRegions_returnsTheNewestOfEach() throws Exception {
+		Tenant tenant = newTenant();
+		result(tenant.monitor(), "eu-west", Duration.ofMinutes(2), false);
+		result(tenant.monitor(), "eu-west", Duration.ofMinutes(1), true);
+		result(tenant.monitor(), "us-east", Duration.ofMinutes(2), false);
+
+		latest(tenant.org(), tenant.member()).andExpect(jsonPath("$[*].region", contains("eu-west", "us-east")))
+			.andExpect(jsonPath("$[*].success", contains(true, false)));
+	}
+
+	@Test
 	void latest_onlyOldResults_returnsNothing() throws Exception {
 		Tenant tenant = newTenant();
 		result(tenant.monitor(), Duration.ofDays(2), true);
@@ -80,12 +92,17 @@ class LatestCheckResultsIT {
 	}
 
 	private void result(UUID monitor, Duration age, boolean success) {
+		result(monitor, "local", age, success);
+	}
+
+	private void result(UUID monitor, String region, Duration age, boolean success) {
 		jdbc.sql("""
 				INSERT INTO check_results (time, monitor_id, region, success, status_code, response_time_ms)
-				VALUES (:time, :monitor, 'local', :success, 200, 20)
+				VALUES (:time, :monitor, :region, :success, 200, 20)
 				""")
 			.param("time", Instant.now().minus(age).atOffset(ZoneOffset.UTC))
 			.param("monitor", monitor)
+			.param("region", region)
 			.param("success", success)
 			.update();
 	}

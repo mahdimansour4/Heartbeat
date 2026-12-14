@@ -7,7 +7,7 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/heartbeat?reWriteBatchedInserts=true
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/heartbeat?reWriteBatchedInserts=true
     username: ${POSTGRES_USER:heartbeat}
     password: ${POSTGRES_PASSWORD:heartbeat}
   rabbitmq:
@@ -37,8 +37,12 @@ heartbeat:
   scheduler:
     enabled: true
   checker:
+    enabled: true
     region: ${HEARTBEAT_REGION:local}
     max-concurrent-checks: 500
+  incident:
+    enabled: true
+    quorum: ${HEARTBEAT_QUORUM:1} # 1 suits a single local region; the full Compose profile uses 2 of 3
 
 management:
   server:

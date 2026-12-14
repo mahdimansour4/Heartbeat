@@ -7,7 +7,7 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 /** Separate from the database, so tests without messaging do not wait for a broker. */
 @TestConfiguration(proxyBeanMethods = false)
-class RabbitContainerConfiguration {
+public class RabbitContainerConfiguration {
 
 	/** Keep in sync with docker-compose.yml. */
 	@Bean

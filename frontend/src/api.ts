@@ -27,11 +27,27 @@ export interface Monitor extends MonitorSettings {
 
 export interface CheckResult {
   monitorId: string
+  region: string
   time: string
   success: boolean
   statusCode: number | null
   responseTimeMs: number | null
   error: string | null
+}
+
+export interface Incident {
+  id: string
+  monitorId: string
+  startedAt: string
+  resolvedAt: string | null
+  cause: string
+}
+
+export interface IncidentEvent {
+  type: 'OPENED' | 'REGION_DOWN' | 'REGION_UP' | 'RESOLVED'
+  region: string | null
+  message: string | null
+  occurredAt: string
 }
 
 /** An RFC 7807 problem returned by the backend. */
@@ -74,6 +90,10 @@ export const api = {
   organization: (orgId: string) => request<Organization>(`/orgs/${orgId}`),
   monitors: (orgId: string) => request<Monitor[]>(`/orgs/${orgId}/monitors`),
   latestResults: (orgId: string) => request<CheckResult[]>(`/orgs/${orgId}/latest-check-results`),
+  incidents: (orgId: string) => request<Incident[]>(`/orgs/${orgId}/incidents`),
+  openIncidents: (orgId: string) => request<Incident[]>(`/orgs/${orgId}/incidents?open=true`),
+  incidentTimeline: async (orgId: string, id: string) =>
+    (await request<{ events: IncidentEvent[] }>(`/orgs/${orgId}/incidents/${id}`)).events,
   createMonitor: (orgId: string, settings: MonitorSettings) =>
     request<Monitor>(`/orgs/${orgId}/monitors`, 'POST', settings),
   updateMonitor: (orgId: string, id: string, settings: MonitorSettings) =>

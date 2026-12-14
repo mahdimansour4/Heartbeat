@@ -14,6 +14,7 @@ import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.rabbitmq.autoconfigure.SimpleRabbitListenerContainerFactoryConfigurer;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +35,7 @@ class CheckerMessaging {
 
 	/** One queue per region. Requests expire, so checkers returning from an outage do not work through a backlog. */
 	@Bean
+	@ConditionalOnBooleanProperty("heartbeat.checker.enabled")
 	Queue checkRequestQueue(CheckerProperties properties) {
 		return QueueBuilder.durable(CheckRequested.EXCHANGE + "." + properties.region())
 			.ttl((int) REQUEST_TTL.toMillis())
@@ -41,6 +43,7 @@ class CheckerMessaging {
 	}
 
 	@Bean
+	@ConditionalOnBooleanProperty("heartbeat.checker.enabled")
 	Binding checkRequestBinding(@Qualifier("checkRequestQueue") Queue queue,
 			@Qualifier("checkRequestedExchange") FanoutExchange exchange) {
 		return BindingBuilder.bind(queue).to(exchange);
