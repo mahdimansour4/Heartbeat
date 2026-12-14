@@ -11,6 +11,20 @@ export interface Organization {
   role: 'OWNER' | 'ADMIN' | 'MEMBER'
 }
 
+export interface MonitorSettings {
+  name: string
+  type: 'HTTP'
+  target: string
+  intervalSeconds: number
+  timeoutMs: number
+  expectedStatus: number
+  enabled: boolean
+}
+
+export interface Monitor extends MonitorSettings {
+  id: string
+}
+
 /** An RFC 7807 problem returned by the backend. */
 export class ApiError extends Error {
   readonly status: number
@@ -48,5 +62,12 @@ export const api = {
   me: () => request<User>('/me'),
   organizations: () => request<Organization[]>('/orgs'),
   createOrganization: (name: string, slug: string) => request<Organization>('/orgs', 'POST', { name, slug }),
+  organization: (orgId: string) => request<Organization>(`/orgs/${orgId}`),
+  monitors: (orgId: string) => request<Monitor[]>(`/orgs/${orgId}/monitors`),
+  createMonitor: (orgId: string, settings: MonitorSettings) =>
+    request<Monitor>(`/orgs/${orgId}/monitors`, 'POST', settings),
+  updateMonitor: (orgId: string, id: string, settings: MonitorSettings) =>
+    request<Monitor>(`/orgs/${orgId}/monitors/${id}`, 'PUT', settings),
+  deleteMonitor: (orgId: string, id: string) => request<void>(`/orgs/${orgId}/monitors/${id}`, 'DELETE'),
   logout: () => request<void>('/auth/logout', 'POST'),
 }

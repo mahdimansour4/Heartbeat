@@ -9,9 +9,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import com.heartbeat.account.api.CurrentUserId;
+
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,22 +32,18 @@ class OrganizationController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	OrganizationResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateOrganizationRequest request) {
-		return OrganizationResponse.from(organizations.create(userId(jwt), request.name(), request.slug()));
+	OrganizationResponse create(@CurrentUserId UUID userId, @Valid @RequestBody CreateOrganizationRequest request) {
+		return OrganizationResponse.from(organizations.create(userId, request.name(), request.slug()));
 	}
 
 	@GetMapping
-	List<OrganizationResponse> list(@AuthenticationPrincipal Jwt jwt) {
-		return organizations.listFor(userId(jwt)).stream().map(OrganizationResponse::from).toList();
+	List<OrganizationResponse> list(@CurrentUserId UUID userId) {
+		return organizations.listFor(userId).stream().map(OrganizationResponse::from).toList();
 	}
 
 	@GetMapping("/{orgId}")
-	OrganizationResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orgId) {
-		return OrganizationResponse.from(organizations.get(orgId, userId(jwt)));
-	}
-
-	private static UUID userId(Jwt jwt) {
-		return UUID.fromString(jwt.getSubject());
+	OrganizationResponse get(@CurrentUserId UUID userId, @PathVariable UUID orgId) {
+		return OrganizationResponse.from(organizations.get(orgId, userId));
 	}
 
 	record CreateOrganizationRequest(@NotBlank @Size(max = 100) String name,
