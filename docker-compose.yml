@@ -1,0 +1,73 @@
+# Local development only. Ports bind to 127.0.0.1 so the default passwords are never reachable from the network.
+name: heartbeat
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.32.3-pg18
+    environment:
+      POSTGRES_DB: heartbeat
+      POSTGRES_USER: ${POSTGRES_USER:-heartbeat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-heartbeat}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    volumes:
+      # Postgres 18 images keep data in a versioned subdirectory, so mount the parent
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.12.2-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4.4.1-management-alpine
+    hostname: rabbitmq # the data directory is named after the host
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-heartbeat}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-heartbeat}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports: ["127.0.0.1:9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-heartbeat}
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: [grafana-data:/var/lib/grafana]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || curl -fs http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  prometheus-data:
+  grafana-data:

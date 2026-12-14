@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: heartbeat
+  config:
+    import: "optional:file:.env[.properties]" # local secrets, see .env.example
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/heartbeat
+    username: ${POSTGRES_USER:heartbeat}
+    password: ${POSTGRES_PASSWORD:heartbeat}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # Flyway owns the schema
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            # The fallbacks let the app start before an OAuth app exists; only logging in fails
+            client-id: ${GITHUB_CLIENT_ID:not-configured}
+            client-secret: ${GITHUB_CLIENT_SECRET:not-configured}
+
+heartbeat:
+  auth:
+    jwt-secret: ${HEARTBEAT_JWT_SECRET} # no default on purpose: a known key would let anyone forge logins
+    token-ttl: 12h
+    frontend-url: ${HEARTBEAT_FRONTEND_URL:http://localhost:5173}
+
+management:
+  server:
+    port: 8081 # metrics are unauthenticated, so keep this port off the public internet
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus

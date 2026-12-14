@@ -1,0 +1,8 @@
+# Layered on top of src/main/resources/application.yaml
+heartbeat:
+  auth:
+    jwt-secret: dGVzdC1vbmx5LWtleS10ZXN0LW9ubHkta2V5LXRlc3Qtb25seS1rZXk=
+    frontend-url: http://frontend.test
+management:
+  server:
+    port: 0
