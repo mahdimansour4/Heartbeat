@@ -32,7 +32,7 @@ Target scale for the demo: **10,000 checks/minute on a single small VPS.**
 | Persistence | Spring Data JPA for domain entities; JdbcClient for hot-path time-series writes/reads |
 | Cache / locks | Redis (Redisson or Spring Data Redis) |
 | Messaging | RabbitMQ (check results → incident engine → alert dispatcher) |
-| HTTP checks | `java.net.http.HttpClient` on virtual threads |
+| HTTP checks | Apache HttpClient 5 on virtual threads (its DNS hook lets the SSRF guard vet every connection) |
 | Observability | Micrometer + Prometheus + Grafana, structured JSON logs |
 | Testing | JUnit 5, AssertJ, Mockito, Testcontainers, Spring Modulith tests; Vitest + React Testing Library for the frontend |
 | API docs | springdoc-openapi |
@@ -162,7 +162,7 @@ docker compose --profile full up --build
 
 - [x] **M1 — Skeleton:** project setup, Docker Compose, Flyway, GitHub OAuth login, orgs, CI pipeline.
 - [x] **M2 — Monitors:** CRUD for HTTP monitors, validation, SSRF guard.
-- [ ] **M3 — Checking:** scheduler + single-region checker, results in Timescale.
+- [x] **M3 — Checking:** scheduler + single-region checker, results in Timescale.
 - [ ] **M4 — Incidents:** quorum logic, multi-region checkers, incident timeline.
 - [ ] **M5 — Alerts:** email + Discord + Slack + webhook, retries, DLQ.
 - [ ] **M6 — Status pages:** public page, uptime %, response-time charts.

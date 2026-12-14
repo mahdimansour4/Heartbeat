@@ -21,6 +21,7 @@ function renderMonitors(monitors: unknown[], extraRoutes = {}, role = 'OWNER') {
     'GET /api/v1/me': { body: { id: 'user-1', email: null } },
     'GET /api/v1/orgs/org-1': { body: { ...ORG, role } },
     [`GET ${MONITORS}`]: { body: monitors },
+    'GET /api/v1/orgs/org-1/latest-check-results': { body: [] },
     ...extraRoutes,
   })
   render(<App />)
@@ -96,4 +97,41 @@ test('monitors_unknownOrganization_showsTheError', async () => {
   renderMonitors([], { 'GET /api/v1/orgs/org-1': { status: 404, body: { detail: 'Organization not found' } } })
 
   expect((await screen.findByRole('alert')).textContent).toBe('Organization not found')
+})
+
+test('monitorStatus_latestResults_showUpDownAndWaiting', async () => {
+  const result = { time: '2030-01-01T12:00:00Z', statusCode: null, responseTimeMs: null, error: null }
+  renderMonitors([SITE, { ...SITE, id: 'mon-2', name: 'Shop' }, { ...SITE, id: 'mon-3', name: 'Blog' }], {
+    'GET /api/v1/orgs/org-1/latest-check-results': {
+      body: [
+        { ...result, monitorId: 'mon-1', success: true, statusCode: 200, responseTimeMs: 42 },
+        { ...result, monitorId: 'mon-2', success: false, error: 'Connection failed' },
+      ],
+    },
+  })
+
+  expect(await screen.findByText('Up')).toBeTruthy()
+  expect(screen.getByText(/42 ms/)).toBeTruthy()
+  expect(screen.getByText('Down')).toBeTruthy()
+  expect(screen.getByText(/Connection failed/)).toBeTruthy()
+  expect(screen.getByText('Waiting for a result')).toBeTruthy()
+})
+
+test('monitorStatus_whilePageIsOpen_keepsRefreshing', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const fetchStub = renderMonitors([SITE])
+    await screen.findByText('Waiting for a result')
+    const polls = () => fetchStub.mock.calls.filter(([path]) => path.endsWith('/latest-check-results')).length
+    const before = polls()
+
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(polls()).toBe(before + 1)
+
+    cleanup()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(polls()).toBe(before + 1)
+  } finally {
+    vi.useRealTimers()
+  }
 })

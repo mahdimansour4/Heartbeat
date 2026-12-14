@@ -1,5 +1,6 @@
 package com.heartbeat.monitor;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.BDDMockito.given;
@@ -109,6 +110,19 @@ class MonitorApiIT {
 
 		as(owner, get("/api/v1/orgs/{org}/monitors/{id}", org, id)).andExpect(jsonPath("$.name").value("Renamed"))
 			.andExpect(jsonPath("$.enabled").value(false));
+	}
+
+	@Test
+	void update_owner_makesTheMonitorDueRightAway() throws Exception {
+		String id = createdId();
+		jdbc.sql("UPDATE monitors SET next_check_at = now() + interval '1 hour'").update();
+
+		as(owner, put("/api/v1/orgs/{org}/monitors/{id}", org, id), Map.of()).andExpect(status().isOk());
+
+		assertThat(jdbc.sql("SELECT next_check_at < now() + interval '1 minute' FROM monitors WHERE id = :id")
+			.param("id", UUID.fromString(id))
+			.query(Boolean.class)
+			.single()).isTrue();
 	}
 
 	@Test
