@@ -1,7 +1,8 @@
 # Layered on top of src/main/resources/application.yaml
 heartbeat:
   auth:
-    jwt-secret: dGVzdC1vbmx5LWtleS10ZXN0LW9ubHkta2V5LXRlc3Qtb25seS1rZXk=
+    # Random per test context, so no key is committed. 64 hex characters are also valid Base64 (48 bytes).
+    jwt-secret: ${random.value}${random.value}
     frontend-url: http://frontend.test
 management:
   server:
